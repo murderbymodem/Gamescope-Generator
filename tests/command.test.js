@@ -149,3 +149,10 @@ test('Wayland additions build a working command and point out what is missing', 
   assert.equal(buildCommand(state), 'gamescope --backend wayland --expose-wayland -- env SDL_VIDEODRIVER=wayland %command%');
   assert.match(texts(make({}, { before: 'SDL_VIDEODRIVER=wayland' })), /removes SDL_VIDEODRIVER/);
 });
+
+test('GameMode and game-performance replace each other', () => {
+  const state = emptyState();
+  setAddition(state, item('gamemoderun'), true);
+  setAddition(state, item('game-performance'), true);
+  assert.equal(buildCommand(state), 'gamescope -- game-performance %command%');
+});
