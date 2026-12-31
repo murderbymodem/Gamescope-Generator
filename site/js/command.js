@@ -218,7 +218,7 @@ function findAddition(text, item) {
 }
 
 export function hasAddition(state, item) {
-  if (item.slot === 'option') return state.opts[item.id] === true;
+  if (item.slot === 'option') return state.opts[item.id] === (item.setting ?? true);
   try { return Boolean(findAddition(state[SLOT_FIELD[item.slot]], item)); } catch { return false; }
 }
 
@@ -236,7 +236,7 @@ function removeTokens(text, match) {
 /** Turns an addition on or off in place. Throws if a field has an unclosed quote. */
 export function setAddition(state, item, on) {
   if (item.slot === 'option') {
-    if (on) state.opts[item.id] = true;
+    if (on) state.opts[item.id] = item.setting ?? true;
     else delete state.opts[item.id];
     return;
   }
@@ -358,8 +358,12 @@ export function check(state) {
   else if (!has('hdr-itm-enabled') && (has('hdr-itm-sdr-nits') || has('hdr-itm-target-nits'))) add('warn', 'Turn on “Convert SDR to HDR” for the conversion brightness to matter.');
   if (/\bmangohud\b/i.test(`${state.before} ${state.wrapper}`)) add('warn', 'gamescope advises against wrapping with mangohud. Use the MangoHud overlay option instead.');
   if (/(^|\s)ENABLE_VKBASALT=/.test(state.before)) add('warn', 'gamescope removes ENABLE_VKBASALT before it starts the game. Use the vkBasalt switch, which sets it inside gamescope.');
-  if (/\bPROTON_(ENABLE|USE)_WAYLAND=1/.test(`${state.before} ${state.wrapper}`)) add('warn', 'Proton’s Wayland driver is meant for use without gamescope. Leave it off here.');
-  if (/\bDXVK_HDR=1/.test(`${state.before} ${state.wrapper}`) && !has('hdr-enabled')) add('warn', 'HDR in Proton games needs HDR output turned on as well.');
+  const vars = `${state.before} ${state.wrapper}`;
+  const protonWayland = /\bPROTON_(ENABLE|USE)_WAYLAND=1/.test(vars);
+  if ((protonWayland || /\bSDL_VIDEO_?DRIVER=wayland/.test(state.wrapper)) && !has('expose-wayland')) add('warn', 'Turn on “Allow native Wayland games” too, or the game has no Wayland display to connect to.');
+  if (protonWayland) add('info', 'GE-Proton recommends its default Xwayland driver with gamescope. If the game misbehaves, turn off Wayland in Proton games first.');
+  if (/\bSDL_VIDEO_?DRIVER=/.test(state.before)) add('warn', 'gamescope removes SDL_VIDEODRIVER before it starts the game. Use the “Wayland in SDL games” switch, which sets it inside gamescope.');
+  if (/\bDXVK_HDR=1/.test(vars) && !has('hdr-enabled')) add('warn', 'HDR in Proton games needs HDR output turned on as well.');
   if (has('steam') && state.target === 'steam') add('warn', 'Steam integration is for running the Steam client inside gamescope, not for a single game’s launch options.');
 
   const s = computeScaling(o);

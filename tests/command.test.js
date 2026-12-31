@@ -138,3 +138,14 @@ test('additions leave a field with an open quote alone', () => {
   assert.throws(() => setAddition(state, item('gamemoderun'), true), /never closed/);
   assert.equal(state.wrapper, 'foo "bar');
 });
+
+test('Wayland additions build a working command and point out what is missing', () => {
+  const state = emptyState();
+  setAddition(state, item('SDL_VIDEODRIVER=wayland'), true);
+  assert.match(texts(state), /Allow native Wayland games/);
+  setAddition(state, item('--expose-wayland'), true);
+  setAddition(state, item('--backend wayland'), true);
+  assert.doesNotMatch(texts(state), /Allow native Wayland games/);
+  assert.equal(buildCommand(state), 'gamescope --backend wayland --expose-wayland -- env SDL_VIDEODRIVER=wayland %command%');
+  assert.match(texts(make({}, { before: 'SDL_VIDEODRIVER=wayland' })), /removes SDL_VIDEODRIVER/);
+});

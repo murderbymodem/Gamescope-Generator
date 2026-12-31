@@ -189,7 +189,7 @@ export const SHORTCUTS = [
 export const byId = new Map(OPTIONS.map((o) => [o.id, o]));
 
 // Things people commonly run alongside gamescope. `slot` decides where each one goes:
-//   option    a gamescope option
+//   option    a gamescope option, switched on or given the value in `setting`
 //   env       a variable before gamescope, which passes it on to the game
 //   game-env  a variable set inside gamescope with `env`, so gamescope itself is unaffected
 //   wrapper   a program that starts the game, inside gamescope
@@ -203,6 +203,12 @@ export const ADDITION_GROUPS = [
     { slot: 'wrapper', value: 'gamemoderun', label: 'GameMode', help: 'Applies performance tweaks while the game runs. Needs Feral GameMode.' },
     { slot: 'game-env', value: 'ENABLE_VKBASALT=1', label: 'vkBasalt', help: 'Post-processing such as sharpening. Set inside gamescope, which removes it otherwise.' },
     { slot: 'env', value: 'DXVK_HUD=fps', label: 'DXVK frame counter', help: 'A simple FPS counter for Direct3D 8 to 11 games.' },
+  ] },
+  { title: 'Wayland', items: [
+    { slot: 'option', id: 'expose-wayland', value: '--expose-wayland', label: 'Allow native Wayland games', help: 'Lets games connect to gamescope over Wayland instead of Xwayland. The two game settings below need it.' },
+    { slot: 'option', id: 'backend', setting: 'wayland', value: '--backend wayland', label: 'Wayland window for gamescope', help: 'Already the automatic choice on a Wayland desktop.' },
+    { slot: 'game-env', value: 'SDL_VIDEODRIVER=wayland', label: 'Wayland in SDL games', help: 'For native Linux games built on SDL. Set inside gamescope, which removes it otherwise.' },
+    { slot: 'env', value: 'PROTON_ENABLE_WAYLAND=1', label: 'Wayland in Proton games', help: 'GE-Proton only. Its documentation recommends Xwayland with gamescope, so treat this as experimental.' },
   ] },
   { title: 'Graphics card', items: [
     { slot: 'game-env', value: 'DRI_PRIME=1', group: 'gpu', label: 'Second GPU, Mesa', help: 'Runs the game on the other GPU in AMD and Intel laptops.' },
