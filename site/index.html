@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamescope launch options generator</title>
+<meta name="description" content="Pick settings and copy a gamescope command for Steam launch options or the terminal.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>Gamescope launch options</h1>
+  <p>Choose settings, then copy the command into Steam or a terminal.</p>
+</header>
+
+<main>
+  <div class="output" id="output">
+    <section class="command" aria-labelledby="command-title">
+      <div class="command-head">
+        <h2 id="command-title">Command</h2>
+        <fieldset class="segmented">
+          <legend class="sr">Where the command will be used</legend>
+          <label><input type="radio" name="target" value="steam"><span>Steam</span></label>
+          <label><input type="radio" name="target" value="terminal"><span>Terminal</span></label>
+        </fieldset>
+      </div>
+      <code id="command" tabindex="0" aria-label="Generated command"></code>
+      <div class="actions">
+        <button type="button" class="primary" data-copy="command">Copy command</button>
+        <button type="button" data-copy="link">Copy link</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      <label class="check"><input type="checkbox" id="long-flags"> Write option names in full</label>
+      <p class="hint" id="target-hint"></p>
+    </section>
+
+    <section class="preview" aria-labelledby="preview-title">
+      <h2 id="preview-title">Picture on screen</h2>
+      <div id="screen"></div>
+      <p id="screen-caption"></p>
+    </section>
+
+    <section aria-labelledby="issues-title" id="issues-section">
+      <h2 id="issues-title">Worth checking</h2>
+      <ul id="issues"></ul>
+    </section>
+  </div>
+
+  <form id="form" autocomplete="off">
+    <noscript><p class="notice">This page needs JavaScript to build the command.</p></noscript>
+    <div class="notice" id="notice" role="status" hidden>
+      <div id="notice-text"></div>
+      <button type="button" id="notice-close">Dismiss</button>
+    </div>
+
+    <section class="start" aria-labelledby="start-title">
+      <h2 id="start-title">Start from</h2>
+      <div class="presets" id="presets"></div>
+      <details id="import">
+        <summary>Edit a command you already have</summary>
+        <label for="import-text">Paste your launch options</label>
+        <textarea id="import-text" rows="3" spellcheck="false" placeholder="gamescope -W 2560 -H 1440 -f -- %command%"></textarea>
+        <p class="field-error" id="import-error" role="alert"></p>
+        <button type="button" id="import-go">Load settings</button>
+      </details>
+    </section>
+
+    <div class="search">
+      <label for="search">Find an option</label>
+      <input type="search" id="search" placeholder="Name or flag, such as cursor or -r">
+      <p id="search-status" role="status"></p>
+    </div>
+
+    <div id="sections"></div>
+  </form>
+</main>
+
+<footer>
+  <details>
+    <summary>Keyboard shortcuts while gamescope is running</summary>
+    <dl id="shortcuts"></dl>
+  </details>
+  <p>Options checked against <a href="https://github.com/ValveSoftware/gamescope">gamescope</a> <span id="version"></span>. Your distribution may ship an older version; <code>gamescope --help</code> lists what yours supports. This is an unofficial tool and is not affiliated with Valve.</p>
+</footer>
+
+<div class="bar" id="bar">
+  <code id="bar-command"></code>
+  <button type="button" class="primary" data-copy="command">Copy</button>
+</div>
+<div class="sr" role="status" id="live"></div>
+</body>
+</html>
