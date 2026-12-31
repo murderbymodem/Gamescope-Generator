@@ -185,25 +185,25 @@ function additionRow(item, only) {
   return [node, { text: `${item.label} ${item.value} ${item.help}`, ids: [], only, used: () => hasAddition(state, item), sync: () => { input.checked = hasAddition(state, item); } }];
 }
 
+function addAdditions(group) {
+  for (const g of ADDITION_GROUPS) {
+    const list = el('div', { className: 'additions', role: 'group', 'aria-label': g.title }, el('h3', {}, g.title));
+    group.append(list);
+    for (const item of g.items) {
+      const [node, info] = additionRow(item, g.only);
+      list.append(node);
+      rows.push({ node, group, ...info });
+    }
+  }
+}
+
 function buildForm() {
   for (const s of SECTIONS) {
     const group = makeGroup(s.id, s.title, s.open);
     if (s.id === 'resolution') for (const p of PAIRS) addRow(group, ...pairRow(p));
+    else if (s.id === 'popular') addAdditions(group);
+    else if (s.id === 'launch') for (const f of LAUNCH) addRow(group, ...launchRow(f));
     else for (const o of OPTIONS) if (o.section === s.id) addRow(group, ...optionRow(o));
-    if (s.id === 'resolution') {
-      const popular = makeGroup('popular', 'Popular additions', true);
-      for (const g of ADDITION_GROUPS) {
-        const list = el('div', { className: 'additions', role: 'group', 'aria-label': g.title }, el('h3', {}, g.title));
-        popular.append(list);
-        for (const item of g.items) {
-          const [node, info] = additionRow(item, g.only);
-          list.append(node);
-          rows.push({ node, group: popular, ...info });
-        }
-      }
-      const launch = makeGroup('launch', 'Game and environment', true);
-      for (const f of LAUNCH) addRow(launch, ...launchRow(f));
-    }
   }
   for (const p of PRESETS) {
     const b = el('button', { type: 'button' }, p.name, el('small', {}, p.note));
