@@ -381,18 +381,6 @@ function loadLink() {
   return true;
 }
 
-function wireTheme() {
-  const root = document.documentElement;
-  const label = () => { $('theme').textContent = root.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'; };
-  $('theme').addEventListener('click', () => {
-    if (root.dataset.theme === 'light') delete root.dataset.theme;
-    else root.dataset.theme = 'light';
-    try { localStorage.setItem(`${STORE}-theme`, root.dataset.theme ?? 'dark'); } catch { /* storage may be blocked */ }
-    label();
-  });
-  label();
-}
-
 function wire() {
   for (const r of document.querySelectorAll('input[name=target]')) r.addEventListener('change', () => { state.target = r.value; update(); });
   $('long-flags').addEventListener('change', (e) => { state.longFlags = e.target.checked; update(); });
@@ -426,7 +414,6 @@ function wire() {
 }
 
 buildForm();
-wireTheme();
 wire();
 if (!loadLink()) {
   try { state = fromQuery(localStorage.getItem(STORE) ?? ''); } catch { /* start empty */ }
