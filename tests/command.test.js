@@ -146,7 +146,7 @@ test('Wayland additions build a working command and point out what is missing', 
   setAddition(state, item('--expose-wayland'), true);
   setAddition(state, item('--backend wayland'), true);
   assert.doesNotMatch(texts(state), /Allow native Wayland games/);
-  assert.equal(buildCommand(state), 'gamescope --backend wayland --expose-wayland -- env SDL_VIDEODRIVER=wayland %command%');
+  assert.equal(buildCommand(state), 'gamescope --expose-wayland --backend wayland -- env SDL_VIDEODRIVER=wayland %command%');
   assert.match(texts(make({}, { before: 'SDL_VIDEODRIVER=wayland' })), /removes SDL_VIDEODRIVER/);
 });
 
