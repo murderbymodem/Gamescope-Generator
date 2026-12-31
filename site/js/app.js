@@ -1,5 +1,5 @@
-import { CHECKED_VERSION, COMMON_SIZES, OPTIONS, PAIRS, SECTIONS, SHORTCUTS, byId } from './options.js';
-import { LAUNCH_FIELDS, buildCommand, buildParts, check, computeScaling, emptyState, fromQuery, parseCommand, toQuery, validate } from './command.js';
+import { ADDITION_GROUPS, CHECKED_VERSION, COMMON_SIZES, OPTIONS, PAIRS, SECTIONS, SHORTCUTS, byId } from './options.js';
+import { LAUNCH_FIELDS, buildCommand, buildParts, check, computeScaling, emptyState, fromQuery, hasAddition, parseCommand, setAddition, toQuery, validate } from './command.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'gamescope-generator';
@@ -168,12 +168,39 @@ function makeGroup(id, title, open) {
   return node;
 }
 
+function additionRow(item, only) {
+  const id = `add-${item.value.replace(/\W+/g, '-')}`;
+  const input = el('input', { type: 'checkbox', id, 'aria-describedby': `${id}-help` });
+  input.addEventListener('change', () => {
+    try {
+      setAddition(state, item, input.checked);
+    } catch (e) {
+      notice([`Could not change ${item.label}. ${e.message} Check the fields under “Game and environment”.`]);
+    }
+    update();
+  });
+  const node = el('div', { className: 'row addition' }, input,
+    el('div', {}, el('label', { for: id }, el('span', { className: 'name' }, item.label), el('span', { className: 'flag' }, item.text ?? item.value)),
+      el('p', { className: 'help', id: `${id}-help` }, item.help)));
+  return [node, { text: `${item.label} ${item.value} ${item.help}`, ids: [], only, used: () => hasAddition(state, item), sync: () => { input.checked = hasAddition(state, item); } }];
+}
+
 function buildForm() {
   for (const s of SECTIONS) {
     const group = makeGroup(s.id, s.title, s.open);
     if (s.id === 'resolution') for (const p of PAIRS) addRow(group, ...pairRow(p));
     else for (const o of OPTIONS) if (o.section === s.id) addRow(group, ...optionRow(o));
     if (s.id === 'resolution') {
+      const popular = makeGroup('popular', 'Popular additions', true);
+      for (const g of ADDITION_GROUPS) {
+        const list = el('div', { className: 'additions', role: 'group', 'aria-label': g.title }, el('h3', {}, g.title));
+        popular.append(list);
+        for (const item of g.items) {
+          const [node, info] = additionRow(item, g.only);
+          list.append(node);
+          rows.push({ node, group: popular, ...info });
+        }
+      }
       const launch = makeGroup('launch', 'Game and environment', true);
       for (const f of LAUNCH) addRow(launch, ...launchRow(f));
     }
@@ -241,8 +268,8 @@ function testCard(w, h) {
   const colors = ['#d9d9d2', '#d6b545', '#45aeb0', '#4f9e57', '#a8599b', '#b8473d', '#3d5a9e'];
   const bar = (70 * u) / colors.length;
   return [
-    svg('rect', { width: w, height: h, fill: '#53605e' }),
-    svg('path', { d: lines.join(''), stroke: '#93a19e', 'stroke-width': .5 * u, fill: 'none' }),
+    svg('rect', { width: w, height: h, fill: '#34495c' }),
+    svg('path', { d: lines.join(''), stroke: '#7f9ab0', 'stroke-width': .5 * u, fill: 'none' }),
     ...colors.map((fill, i) => svg('rect', { x: cx - 35 * u + i * bar, y: cy - 16 * u, width: bar + .1 * u, height: 32 * u, fill })),
     svg('circle', { cx, cy, r: 43 * u, fill: 'none', stroke: '#f2f4f0', 'stroke-width': 1.8 * u }),
     svg('rect', { x: .9 * u, y: .9 * u, width: w - 1.8 * u, height: h - 1.8 * u, fill: 'none', stroke: '#f2f4f0', 'stroke-width': 1.8 * u }),
@@ -298,7 +325,7 @@ function update() {
   const counts = new Map();
   for (const r of rows) {
     r.sync();
-    const used = r.launch ? (!r.only || r.only === state.target) && state[r.launch].trim() !== '' : r.ids.some((id) => state.opts[id] !== undefined);
+    const used = r.used ? (!r.only || r.only === state.target) && r.used() : r.launch ? (!r.only || r.only === state.target) && state[r.launch].trim() !== '' : r.ids.some((id) => state.opts[id] !== undefined);
     r.node.classList.toggle('is-set', used);
     if (used) counts.set(r.group, (counts.get(r.group) ?? 0) + 1);
   }

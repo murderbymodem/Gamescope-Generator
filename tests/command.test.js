@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OPTIONS, SECTIONS } from '../site/js/options.js';
-import { buildCommand, check, computeScaling, emptyState, fromQuery, parseCommand, shellQuote, toQuery, tokenize, validate } from '../site/js/command.js';
+import { ADDITIONS, OPTIONS, SECTIONS } from '../site/js/options.js';
+import { buildCommand, check, computeScaling, emptyState, fromQuery, hasAddition, parseCommand, setAddition, shellQuote, toQuery, tokenize, validate } from '../site/js/command.js';
 
 const make = (opts, rest = {}) => ({ ...emptyState(), opts, ...rest });
 const texts = (state) => check(state).map((i) => i.text).join('\n');
@@ -100,4 +100,59 @@ test('warns about combinations that do nothing or fail', () => {
   assert.match(texts(make({ 'vr-overlay-modal': true })), /SteamVR/);
   assert.match(texts(make({ fullscreen: true, backend: 'drm' })), /has no window/);
   assert.match(texts(make({}, { wrapper: 'mangohud' })), /mangohud/);
+});
+
+const item = (value) => ADDITIONS.find((a) => a.value === value);
+
+test('every addition switches on, survives import, and switches off cleanly', () => {
+  for (const a of ADDITIONS) {
+    const state = make({}, { before: 'FOO="a b"', wrapper: 'mywrap', gameArgs: '-x' });
+    const original = buildCommand(state);
+    setAddition(state, a, true);
+    assert.ok(hasAddition(state, a), a.value);
+    assert.ok(hasAddition(parseCommand(buildCommand(state)).state, a), a.value);
+    setAddition(state, a, false);
+    assert.equal(buildCommand(state), original, a.value);
+  }
+});
+
+test('additions land where they work', () => {
+  const state = emptyState();
+  for (const v of ['--mangoapp', 'gamemoderun', 'OBS_VKCAPTURE=1', 'ENABLE_VKBASALT=1', 'DXVK_HDR=1', 'LD_PRELOAD=', '-novid']) setAddition(state, item(v), true);
+  assert.equal(buildCommand(state), 'DXVK_HDR=1 LD_PRELOAD="" gamescope --mangoapp -- env OBS_VKCAPTURE=1 ENABLE_VKBASALT=1 gamemoderun %command% -novid');
+});
+
+test('additions replace conflicting entries', () => {
+  const state = make({}, { before: 'ENABLE_VKBASALT=0 mangohud', gameArgs: '-dx11' });
+  setAddition(state, item('ENABLE_VKBASALT=1'), true);
+  setAddition(state, item('-dx12'), true);
+  setAddition(state, item('obs-gamecapture'), true);
+  setAddition(state, item('DXVK_HDR=1'), true);
+  assert.equal(buildCommand(state), 'DXVK_HDR=1 mangohud gamescope -- env ENABLE_VKBASALT=1 obs-gamecapture %command% -dx12');
+  setAddition(state, item('OBS_VKCAPTURE=1'), true);
+  assert.equal(state.wrapper, 'env ENABLE_VKBASALT=1 OBS_VKCAPTURE=1');
+});
+
+test('additions leave a field with an open quote alone', () => {
+  const state = make({}, { wrapper: 'foo "bar' });
+  assert.throws(() => setAddition(state, item('gamemoderun'), true), /never closed/);
+  assert.equal(state.wrapper, 'foo "bar');
+});
+
+test('Wayland additions build a working command and point out what is missing', () => {
+  const state = emptyState();
+  setAddition(state, item('SDL_VIDEODRIVER=wayland'), true);
+  assert.match(texts(state), /Allow native Wayland games/);
+  setAddition(state, item('--expose-wayland'), true);
+  setAddition(state, item('--backend wayland'), true);
+  assert.doesNotMatch(texts(state), /Allow native Wayland games/);
+  assert.equal(buildCommand(state), 'gamescope --backend wayland --expose-wayland -- env SDL_VIDEODRIVER=wayland %command%');
+  assert.match(texts(make({}, { before: 'SDL_VIDEODRIVER=wayland' })), /removes SDL_VIDEODRIVER/);
+});
+
+test('GameMode and game-performance replace each other', () => {
+  const state = emptyState();
+  setAddition(state, item('gamemoderun'), true);
+  setAddition(state, item('game-performance'), true);
+  assert.equal(buildCommand(state), 'gamescope -- game-performance %command%');
 });

@@ -67,7 +67,7 @@ export const OPTIONS = [
 
   // HDR and color
   { id: 'hdr-enabled', section: 'hdr', type: 'flag', label: 'HDR output',
-    help: 'Proton games may also need DXVK_HDR=1 in the “Before gamescope” field.' },
+    help: 'Older Proton versions also need “HDR in Proton games” under Popular additions.' },
   { id: 'hdr-sdr-content-nits', section: 'hdr', type: 'float', min: 0, placeholder: '400', unit: 'nits', label: 'SDR brightness on an HDR display' },
   { id: 'hdr-itm-enabled', section: 'hdr', type: 'flag', label: 'Convert SDR to HDR',
     help: 'Inverse tone mapping for games without HDR.' },
@@ -187,3 +187,58 @@ export const SHORTCUTS = [
 ];
 
 export const byId = new Map(OPTIONS.map((o) => [o.id, o]));
+
+// Things people commonly run alongside gamescope. `slot` decides where each one goes:
+//   option    a gamescope option, switched on or given the value in `setting`
+//   env       a variable before gamescope, which passes it on to the game
+//   game-env  a variable set inside gamescope with `env`, so gamescope itself is unaffected
+//   wrapper   a program that starts the game, inside gamescope
+//   arg       an argument for the game
+// Entries sharing a `group` replace each other.
+export const ADDITION_GROUPS = [
+  { title: 'Overlays, capture and performance', items: [
+    { slot: 'option', id: 'mangoapp', value: '--mangoapp', label: 'MangoHud', help: 'Performance overlay. MangoHud only supports gamescope through this option, not the mangohud command.' },
+    { slot: 'game-env', value: 'OBS_VKCAPTURE=1', group: 'obs', label: 'OBS capture, Vulkan', help: 'Recommended for Vulkan and most Proton games. Needs obs-vkcapture and its Game Capture source in OBS.' },
+    { slot: 'wrapper', value: 'obs-gamecapture', group: 'obs', label: 'OBS capture, Vulkan and OpenGL', help: 'Use this for OpenGL games. Needs obs-vkcapture.' },
+    { slot: 'wrapper', value: 'gamemoderun', group: 'perf', label: 'GameMode', help: 'Applies performance tweaks while the game runs. Needs Feral GameMode.' },
+    { slot: 'wrapper', value: 'game-performance', group: 'perf', label: 'CachyOS game-performance', help: 'Switches to the performance power profile while the game runs. Comes with CachyOS and works with any Proton.' },
+    { slot: 'game-env', value: 'ENABLE_VKBASALT=1', label: 'vkBasalt', help: 'Post-processing such as sharpening. Set inside gamescope, which removes it otherwise.' },
+    { slot: 'env', value: 'DXVK_HUD=fps', label: 'DXVK frame counter', help: 'A simple FPS counter for Direct3D 8 to 11 games.' },
+  ] },
+  { title: 'Wayland', items: [
+    { slot: 'option', id: 'expose-wayland', value: '--expose-wayland', label: 'Allow native Wayland games', help: 'Lets games connect to gamescope over Wayland instead of Xwayland. The two game settings below need it.' },
+    { slot: 'option', id: 'backend', setting: 'wayland', value: '--backend wayland', label: 'Wayland window for gamescope', help: 'Already the automatic choice on a Wayland desktop.' },
+    { slot: 'game-env', value: 'SDL_VIDEODRIVER=wayland', label: 'Wayland in SDL games', help: 'For native Linux games built on SDL. Set inside gamescope, which removes it otherwise.' },
+    { slot: 'env', value: 'PROTON_ENABLE_WAYLAND=1', label: 'Wayland in Proton games', help: 'GE-Proton and CachyOS-Proton. Experimental: GE-Proton recommends Xwayland with gamescope.' },
+  ] },
+  { title: 'Graphics card', items: [
+    { slot: 'game-env', value: 'DRI_PRIME=1', group: 'gpu', label: 'Second GPU, Mesa', help: 'Runs the game on the other GPU in AMD and Intel laptops.' },
+    { slot: 'wrapper', value: 'prime-run', group: 'gpu', label: 'Second GPU, NVIDIA', help: 'Runs the game on the NVIDIA GPU. Needs your distribution’s prime-run script.' },
+  ] },
+  { title: 'Proton and Steam', items: [
+    { slot: 'env', value: 'DXVK_HDR=1', label: 'HDR in Proton games', help: 'Needed by older Proton versions. Current GE-Proton detects HDR without it.' },
+    { slot: 'env', value: 'PROTON_USE_WINED3D=1', label: 'OpenGL instead of DXVK', help: 'A fallback for Direct3D 9 to 11 games that fail to start.' },
+    { slot: 'env', value: 'PROTON_LOG=1', label: 'Proton log', help: 'Writes steam-<app ID>.log to your home folder.' },
+    { slot: 'env', value: 'LD_PRELOAD=', text: 'LD_PRELOAD=""', label: 'Turn off the Steam overlay', help: 'A common fix for stutter that builds up over time, mainly before gamescope 3.16.26.' },
+  ] },
+  { title: 'GE-Proton and CachyOS-Proton', items: [
+    { slot: 'env', value: 'PROTON_FSR4_UPGRADE=1', label: 'Upgrade FSR 3.1 to FSR 4', help: 'Both builds, on supported AMD GPUs.' },
+    { slot: 'env', value: 'PROTON_FSR4_INDICATOR=1', label: 'FSR 4 watermark', help: 'Both builds. Shows whether FSR 4 is working.' },
+    { slot: 'env', value: 'PROTON_DLSS_UPGRADE=1', label: 'Upgrade DLSS', help: 'Both builds. Downloads newer DLSS files.' },
+    { slot: 'env', value: 'PROTON_DLSS_INDICATOR=1', label: 'DLSS overlay', help: 'Both builds. Shows whether DLSS is working.' },
+    { slot: 'env', value: 'PROTON_XESS_UPGRADE=1', label: 'Upgrade XeSS', help: 'Both builds. For games with Intel XeSS.' },
+    { slot: 'env', value: 'PROTON_PREFER_SDL=1', label: 'SDL controller input', help: 'Both builds. Try it when a controller is not detected.' },
+    { slot: 'env', value: 'PROTON_NO_NTSYNC=1', label: 'Turn off NTSYNC', help: 'Both builds, and recent Valve Proton. For troubleshooting hangs and crashes.' },
+    { slot: 'env', value: 'PROTON_DXVK_LOWLATENCY=1', label: 'Low latency, Direct3D 8 to 11', help: 'CachyOS-Proton only. Uses the dxvk-low-latency fork.' },
+    { slot: 'env', value: 'PROTON_VKD3D_LOWLATENCY=1', label: 'Low latency, Direct3D 12', help: 'CachyOS-Proton only. Uses the vkd3d-low-latency fork.' },
+    { slot: 'env', value: 'PROTON_LOCAL_SHADER_CACHE=1', label: 'Shader cache per game', help: 'CachyOS-Proton only. Useful when Steam’s shader pre-caching is off.' },
+    { slot: 'env', value: 'PROTON_USE_OPTISCALER=1', label: 'OptiScaler', help: 'CachyOS-Proton only. Swaps one upscaler for another. Avoid it in online games, where it can trigger anti-cheat.' },
+  ] },
+  { title: 'Game arguments', only: 'steam', items: [
+    { slot: 'arg', value: '-novid', label: 'Skip the intro video', help: 'Valve’s Source games.' },
+    { slot: 'arg', value: '-dx11', group: 'api', label: 'Use DirectX 11', help: 'Many Unreal Engine games.' },
+    { slot: 'arg', value: '-dx12', group: 'api', label: 'Use DirectX 12', help: 'Many Unreal Engine games.' },
+    { slot: 'arg', value: '-vulkan', group: 'api', label: 'Use Vulkan', help: 'Source 2 and some other games.' },
+  ] },
+];
+export const ADDITIONS = ADDITION_GROUPS.flatMap((g) => g.items);
