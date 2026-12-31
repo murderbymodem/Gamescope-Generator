@@ -67,7 +67,7 @@ export const OPTIONS = [
 
   // HDR and color
   { id: 'hdr-enabled', section: 'hdr', type: 'flag', label: 'HDR output',
-    help: 'Proton games may also need DXVK_HDR=1 in the “Before gamescope” field.' },
+    help: 'Older Proton versions also need “HDR in Proton games” under Popular additions.' },
   { id: 'hdr-sdr-content-nits', section: 'hdr', type: 'float', min: 0, placeholder: '400', unit: 'nits', label: 'SDR brightness on an HDR display' },
   { id: 'hdr-itm-enabled', section: 'hdr', type: 'flag', label: 'Convert SDR to HDR',
     help: 'Inverse tone mapping for games without HDR.' },
@@ -187,3 +187,40 @@ export const SHORTCUTS = [
 ];
 
 export const byId = new Map(OPTIONS.map((o) => [o.id, o]));
+
+// Things people commonly run alongside gamescope. `slot` decides where each one goes:
+//   option    a gamescope option
+//   env       a variable before gamescope, which passes it on to the game
+//   game-env  a variable set inside gamescope with `env`, so gamescope itself is unaffected
+//   wrapper   a program that starts the game, inside gamescope
+//   arg       an argument for the game
+// Entries sharing a `group` replace each other.
+export const ADDITION_GROUPS = [
+  { title: 'Overlays, capture and performance', items: [
+    { slot: 'option', id: 'mangoapp', value: '--mangoapp', label: 'MangoHud', help: 'Performance overlay. MangoHud only supports gamescope through this option, not the mangohud command.' },
+    { slot: 'game-env', value: 'OBS_VKCAPTURE=1', group: 'obs', label: 'OBS capture, Vulkan', help: 'Recommended for Vulkan and most Proton games. Needs obs-vkcapture and its Game Capture source in OBS.' },
+    { slot: 'wrapper', value: 'obs-gamecapture', group: 'obs', label: 'OBS capture, Vulkan and OpenGL', help: 'Use this for OpenGL games. Needs obs-vkcapture.' },
+    { slot: 'wrapper', value: 'gamemoderun', label: 'GameMode', help: 'Applies performance tweaks while the game runs. Needs Feral GameMode.' },
+    { slot: 'game-env', value: 'ENABLE_VKBASALT=1', label: 'vkBasalt', help: 'Post-processing such as sharpening. Set inside gamescope, which removes it otherwise.' },
+    { slot: 'env', value: 'DXVK_HUD=fps', label: 'DXVK frame counter', help: 'A simple FPS counter for Direct3D 8 to 11 games.' },
+  ] },
+  { title: 'Graphics card', items: [
+    { slot: 'game-env', value: 'DRI_PRIME=1', group: 'gpu', label: 'Second GPU, Mesa', help: 'Runs the game on the other GPU in AMD and Intel laptops.' },
+    { slot: 'wrapper', value: 'prime-run', group: 'gpu', label: 'Second GPU, NVIDIA', help: 'Runs the game on the NVIDIA GPU. Needs your distribution’s prime-run script.' },
+  ] },
+  { title: 'Proton and Steam', items: [
+    { slot: 'env', value: 'DXVK_HDR=1', label: 'HDR in Proton games', help: 'Needed by older Proton versions. Current GE-Proton detects HDR without it.' },
+    { slot: 'env', value: 'PROTON_FSR4_UPGRADE=1', label: 'Upgrade FSR 3.1 to FSR 4', help: 'GE-Proton only, on supported AMD GPUs.' },
+    { slot: 'env', value: 'PROTON_DLSS_UPGRADE=1', label: 'Upgrade DLSS', help: 'GE-Proton only. Downloads newer DLSS files.' },
+    { slot: 'env', value: 'PROTON_USE_WINED3D=1', label: 'OpenGL instead of DXVK', help: 'A fallback for Direct3D 9 to 11 games that fail to start.' },
+    { slot: 'env', value: 'PROTON_LOG=1', label: 'Proton log', help: 'Writes steam-<app ID>.log to your home folder.' },
+    { slot: 'env', value: 'LD_PRELOAD=', text: 'LD_PRELOAD=""', label: 'Turn off the Steam overlay', help: 'A common fix for stutter that builds up over time, mainly before gamescope 3.16.26.' },
+  ] },
+  { title: 'Game arguments', only: 'steam', items: [
+    { slot: 'arg', value: '-novid', label: 'Skip the intro video', help: 'Valve’s Source games.' },
+    { slot: 'arg', value: '-dx11', group: 'api', label: 'Use DirectX 11', help: 'Many Unreal Engine games.' },
+    { slot: 'arg', value: '-dx12', group: 'api', label: 'Use DirectX 12', help: 'Many Unreal Engine games.' },
+    { slot: 'arg', value: '-vulkan', group: 'api', label: 'Use Vulkan', help: 'Source 2 and some other games.' },
+  ] },
+];
+export const ADDITIONS = ADDITION_GROUPS.flatMap((g) => g.items);

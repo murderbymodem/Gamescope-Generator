@@ -1,5 +1,5 @@
 // Pure logic: state in, command out, and back again. No DOM access here.
-import { OPTIONS, LEGACY, byId } from './options.js';
+import { ADDITIONS, OPTIONS, LEGACY, byId } from './options.js';
 
 export const LAUNCH_FIELDS = ['before', 'extra', 'wrapper', 'gameArgs', 'game'];
 
@@ -205,6 +205,68 @@ export function parseCommand(text) {
   return { state, notes };
 }
 
+// ---------- popular additions ----------
+// The launch fields stay the only record of these, so typing, importing and
+// ticking a box can never disagree.
+
+const SLOT_FIELD = { env: 'before', 'game-env': 'wrapper', wrapper: 'wrapper', arg: 'gameArgs' };
+const isAssignment = (t) => /^\w+=/.test(t.value);
+
+function findAddition(text, item) {
+  const tokens = tokenize(text);
+  return tokens.find((t) => t.value === item.value || (item.slot === 'wrapper' && t.value.endsWith(`/${item.value}`)));
+}
+
+export function hasAddition(state, item) {
+  if (item.slot === 'option') return state.opts[item.id] === true;
+  try { return Boolean(findAddition(state[SLOT_FIELD[item.slot]], item)); } catch { return false; }
+}
+
+const splice = (text, start, end, insert = '') =>
+  [text.slice(0, start).trim(), insert, text.slice(end).trim()].filter(Boolean).join(' ');
+
+function removeTokens(text, match) {
+  for (const t of tokenize(text).filter(match).reverse()) text = splice(text, t.start, t.end);
+  // An `env` with nothing left to set is harmless but pointless.
+  const [first, second] = tokenize(text);
+  if (first?.value === 'env' && !(second && (isAssignment(second) || second.value.startsWith('-')))) text = splice(text, first.start, first.end);
+  return text;
+}
+
+/** Turns an addition on or off in place. Throws if a field has an unclosed quote. */
+export function setAddition(state, item, on) {
+  if (item.slot === 'option') {
+    if (on) state.opts[item.id] = true;
+    else delete state.opts[item.id];
+    return;
+  }
+  const field = SLOT_FIELD[item.slot];
+  if (!on) {
+    state[field] = removeTokens(state[field], (t) => t.value === item.value || (item.slot === 'wrapper' && t.value.endsWith(`/${item.value}`)));
+    return;
+  }
+  for (const other of ADDITIONS) if (item.group && other.group === item.group && other !== item && hasAddition(state, other)) setAddition(state, other, false);
+  if (hasAddition(state, item)) return;
+
+  const add = item.text ?? item.value;
+  if (item.slot === 'wrapper' || item.slot === 'arg') {
+    tokenize(state[field]); // refuse to add inside an open quote
+    state[field] = `${state[field].trim()} ${add}`.trim();
+    return;
+  }
+  // Replace any other value for the same variable, wherever it was set.
+  const name = item.value.slice(0, item.value.indexOf('=') + 1);
+  for (const f of ['before', 'wrapper']) state[f] = removeTokens(state[f], (t) => t.value.startsWith(name));
+  // Variables go after the ones already leading the field, ahead of any program.
+  const text = state[field];
+  const tokens = tokenize(text);
+  const usesEnv = tokens[0]?.value === 'env' && !tokens[1]?.value.startsWith('-');
+  let n = usesEnv ? 1 : 0;
+  while (tokens[n] && isAssignment(tokens[n])) n++;
+  const at = n ? tokens[n - 1].end : 0;
+  state[field] = splice(text, at, at, item.slot === 'game-env' && !usesEnv ? `env ${add}` : add);
+}
+
 // ---------- share links ----------
 
 export function toQuery(state) {
@@ -295,6 +357,9 @@ export function check(state) {
   if (!has('hdr-enabled') && ['hdr-sdr-content-nits', 'hdr-itm-enabled', 'hdr-itm-sdr-nits', 'hdr-itm-target-nits'].some(has)) add('warn', 'Turn on HDR output for the other HDR settings to matter.');
   else if (!has('hdr-itm-enabled') && (has('hdr-itm-sdr-nits') || has('hdr-itm-target-nits'))) add('warn', 'Turn on “Convert SDR to HDR” for the conversion brightness to matter.');
   if (/\bmangohud\b/i.test(`${state.before} ${state.wrapper}`)) add('warn', 'gamescope advises against wrapping with mangohud. Use the MangoHud overlay option instead.');
+  if (/(^|\s)ENABLE_VKBASALT=/.test(state.before)) add('warn', 'gamescope removes ENABLE_VKBASALT before it starts the game. Use the vkBasalt switch, which sets it inside gamescope.');
+  if (/\bPROTON_(ENABLE|USE)_WAYLAND=1/.test(`${state.before} ${state.wrapper}`)) add('warn', 'Proton’s Wayland driver is meant for use without gamescope. Leave it off here.');
+  if (/\bDXVK_HDR=1/.test(`${state.before} ${state.wrapper}`) && !has('hdr-enabled')) add('warn', 'HDR in Proton games needs HDR output turned on as well.');
   if (has('steam') && state.target === 'steam') add('warn', 'Steam integration is for running the Steam client inside gamescope, not for a single game’s launch options.');
 
   const s = computeScaling(o);
