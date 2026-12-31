@@ -32,18 +32,19 @@ function detectedScreen() {
 const here = detectedScreen();
 const [baseW, baseH] = here ?? [2560, 1440];
 
-const sizes = (w, h) => ({ 'nested-width': String(w), 'nested-height': String(h), 'output-width': String(baseW), 'output-height': String(baseH) });
+const sizes = (w, h, W = baseW, H = baseH) => ({ 'nested-width': String(w), 'nested-height': String(h), 'output-width': String(W), 'output-height': String(H) });
 const even = (n) => Math.round(n / 2) * 2;
-// Most commonly useful first.
+const windowed = [even(baseW * .75), even(baseH * .75)];
+// The three window modes, then other common uses.
 const PRESETS = [
-  { name: 'Borderless', note: 'Native size, mouse stays in the game', opts: { ...sizes(baseW, baseH), borderless: true, 'force-grab-cursor': true } },
   { name: 'Fullscreen', note: 'Native size, fills the monitor', opts: { ...sizes(baseW, baseH), fullscreen: true } },
+  { name: 'Borderless windowed', note: 'Native size, mouse stays in the game', opts: { ...sizes(baseW, baseH), borderless: true, 'force-grab-cursor': true } },
+  { name: 'Windowed', note: 'Three quarters of your screen, with a title bar', opts: sizes(...windowed, ...windowed) },
   { name: 'Upscale with FSR', note: 'Render at three quarters size, then sharpen', opts: { ...sizes(even(baseW * .75), even(baseH * .75)), filter: 'fsr', fullscreen: true } },
   { name: 'HDR', note: 'Fullscreen with HDR output', opts: { ...sizes(baseW, baseH), 'hdr-enabled': true, fullscreen: true } },
   { name: 'Adaptive sync', note: 'Fullscreen with VRR', opts: { ...sizes(baseW, baseH), 'adaptive-sync': true, fullscreen: true } },
   { name: 'Limit to 60 FPS', note: 'Fullscreen, for games with vsync on', opts: { ...sizes(baseW, baseH), 'nested-refresh': '60', fullscreen: true } },
   { name: 'Stretched 4:3', note: '1280 × 960 across the whole screen', opts: { ...sizes(1280, 960), scaler: 'stretch', fullscreen: true } },
-  { name: 'Retro pixels', note: '640 × 480 in whole multiples', opts: { ...sizes(640, 480), scaler: 'integer', filter: 'nearest', fullscreen: true } },
 ];
 
 // ---------- form ----------
