@@ -5,22 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gamescope launch options generator</title>
 <meta name="description" content="Pick settings and copy a gamescope command for Steam launch options or the terminal.">
-<meta name="color-scheme" content="dark light">
-<script>
-  // Dark unless light was chosen here before. Runs early so the page never flashes.
-  try { if (localStorage.getItem('gamescope-generator-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
-</script>
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
 <header class="top">
-  <div>
-    <h1>Gamescope launch options</h1>
-    <p>Choose settings, then copy the command into Steam or a terminal.</p>
-  </div>
-  <button type="button" id="theme">Light mode</button>
+  <h1>Gamescope launch options</h1>
+  <p>Choose settings, then copy the command into Steam or a terminal.</p>
 </header>
 
 <main>

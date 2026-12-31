@@ -32,15 +32,19 @@ function detectedScreen() {
 const here = detectedScreen();
 const [baseW, baseH] = here ?? [2560, 1440];
 
-const sizes = (w, h) => ({ 'nested-width': String(w), 'nested-height': String(h), 'output-width': String(baseW), 'output-height': String(baseH) });
+const sizes = (w, h, W = baseW, H = baseH) => ({ 'nested-width': String(w), 'nested-height': String(h), 'output-width': String(W), 'output-height': String(H) });
 const even = (n) => Math.round(n / 2) * 2;
+const windowed = [even(baseW * .75), even(baseH * .75)];
+// The three window modes, then other common uses.
 const PRESETS = [
+  { name: 'Fullscreen', note: 'Native size, fills the monitor', opts: { ...sizes(baseW, baseH), fullscreen: true } },
+  { name: 'Borderless windowed', note: 'Native size, mouse stays in the game', opts: { ...sizes(baseW, baseH), borderless: true, 'force-grab-cursor': true } },
+  { name: 'Windowed', note: 'Three quarters of your screen, with a title bar', opts: sizes(...windowed, ...windowed) },
   { name: 'Upscale with FSR', note: 'Render at three quarters size, then sharpen', opts: { ...sizes(even(baseW * .75), even(baseH * .75)), filter: 'fsr', fullscreen: true } },
-  { name: 'Pixel-perfect retro', note: '640 × 480 in whole multiples', opts: { ...sizes(640, 480), scaler: 'integer', filter: 'nearest', fullscreen: true } },
+  { name: 'HDR', note: 'Fullscreen with HDR output', opts: { ...sizes(baseW, baseH), 'hdr-enabled': true, fullscreen: true } },
+  { name: 'Adaptive sync', note: 'Fullscreen with VRR', opts: { ...sizes(baseW, baseH), 'adaptive-sync': true, fullscreen: true } },
+  { name: 'Limit to 60 FPS', note: 'Fullscreen, for games with vsync on', opts: { ...sizes(baseW, baseH), 'nested-refresh': '60', fullscreen: true } },
   { name: 'Stretched 4:3', note: '1280 × 960 across the whole screen', opts: { ...sizes(1280, 960), scaler: 'stretch', fullscreen: true } },
-  { name: 'HDR', note: 'Native size with HDR output', opts: { ...sizes(baseW, baseH), 'hdr-enabled': true, fullscreen: true } },
-  { name: 'Borderless, mouse captured', note: 'Native size, pointer stays in the game', opts: { ...sizes(baseW, baseH), borderless: true, 'force-grab-cursor': true } },
-  { name: 'Limit to 30 FPS', note: 'Full size, vsynced games only', opts: { ...sizes(baseW, baseH), 'nested-refresh': '30', fullscreen: true } },
 ];
 
 // ---------- form ----------
@@ -381,18 +385,6 @@ function loadLink() {
   return true;
 }
 
-function wireTheme() {
-  const root = document.documentElement;
-  const label = () => { $('theme').textContent = root.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'; };
-  $('theme').addEventListener('click', () => {
-    if (root.dataset.theme === 'light') delete root.dataset.theme;
-    else root.dataset.theme = 'light';
-    try { localStorage.setItem(`${STORE}-theme`, root.dataset.theme ?? 'dark'); } catch { /* storage may be blocked */ }
-    label();
-  });
-  label();
-}
-
 function wire() {
   for (const r of document.querySelectorAll('input[name=target]')) r.addEventListener('change', () => { state.target = r.value; update(); });
   $('long-flags').addEventListener('change', (e) => { state.longFlags = e.target.checked; update(); });
@@ -426,7 +418,6 @@ function wire() {
 }
 
 buildForm();
-wireTheme();
 wire();
 if (!loadLink()) {
   try { state = fromQuery(localStorage.getItem(STORE) ?? ''); } catch { /* start empty */ }

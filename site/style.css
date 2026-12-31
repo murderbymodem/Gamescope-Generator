@@ -10,12 +10,6 @@
   font: 16px/1.5 system-ui, "Noto Sans", "Segoe UI", sans-serif;
   color: var(--text); background: var(--bg);
 }
-:root[data-theme=light] {
-  color-scheme: light;
-  --bg: #e3eaf0; --surface: #f5f8fa; --field: #ffffff; --line: #c2d0db; --control: #6d8496;
-  --text: #1b2838; --muted: #4a5f72; --accent: #1a5f8a; --on-accent: #ffffff;
-  --code-bg: #171a21; --error: #a92a1d; --warn: #7d5000;
-}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
@@ -28,9 +22,7 @@ a { color: var(--accent); }
 
 main, footer { max-width: 76rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
 .top { background: var(--head); color: var(--head-text); margin-bottom: 1.75rem; padding-inline: max(clamp(1rem, 3vw, 2rem), (100% - 76rem) / 2 + 2rem); }
-.top { padding-block: 1.5rem; display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
-.top button { flex: none; background: transparent; color: var(--head-text); border-color: #6b8aa5; }
-.top button:hover { color: #66c0f4; border-color: #66c0f4; }
+.top { padding-block: 1.5rem; }
 .top p { color: var(--head-muted); margin-top: .25rem; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 2rem; align-items: start; }
 .output { grid-column: 2; grid-row: 1; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; display: grid; gap: 1.5rem; padding: 4px; margin: -4px; }
@@ -74,7 +66,7 @@ button.primary:hover { background: var(--go-hover); border-color: var(--go-hover
 .notice { background: var(--surface); border: 1px solid var(--warn); border-radius: 8px; padding: 1rem; display: flex; gap: 1rem; justify-content: space-between; align-items: start; }
 .notice p + p { margin-top: .4rem; }
 .start { display: grid; gap: .75rem; }
-.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .5rem; }
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .5rem; }
 .presets button { display: flex; flex-direction: column; justify-content: start; text-align: left; padding: .6rem .8rem; }
 .presets small { display: block; font-weight: 400; color: var(--muted); font-size: .85rem; line-height: 1.35; }
 #import textarea { width: 100%; resize: vertical; margin-block: .25rem .5rem; }
